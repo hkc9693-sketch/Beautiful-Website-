@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Small Surprise</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+body, html {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Poppins', sans-serif;
+    color: white;
+}
+
+video {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+}
+
+.overlay {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to top, rgba(0,0,0,0.7), rgba(0,0,0,0.3));
+    z-index: -1;
+}
+
+.container {
+    position: absolute;
+    width: 100%;
+    top: 50%;
+    transform: translateY(60px); /* FIXED */
+    text-align: center;
+    padding: 20px;
+    opacity: 0;
+    transition: all 1s ease;
+}
+
+.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+}
+
+p {
+    font-size: 18px;
+    margin-top: 20px;
+    line-height: 1.6;
+}
+
+.btn {
+    padding: 12px 25px;
+    margin: 10px;
+    border-radius: 30px;
+    border: none;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.yes { background: crimson; color: white; }
+.no { background: white; color: black; }
+.next {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 1px solid white;
+}
+
+.photo {
+    width: 180px;
+    margin: 10px;
+    border-radius: 15px;
+    opacity: 0;
+    transform: scale(0.7);
+    transition: 1s;
+}
+
+.photo.show {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.glow {
+    text-shadow: 0 0 10px rgba(255,255,255,0.6);
+}
+</style>
+</head>
+
+<body>
+
+<!-- VIDEO (upload video.mp4 in repo) -->
+<video autoplay muted loop>
+  <source src="video.mp4" type="video/mp4">
+</video>
+
+<div class="overlay"></div>
+
+<!-- MUSIC (upload music.mp3 in repo) -->
+<audio id="music" loop>
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<div class="container show" id="box">
+    <h1 id="title" class="glow"></h1>
+    <p id="text"></p>
+    <div id="buttons"></div>
+</div>
+
+<script>
+
+function launchConfetti() {
+    var duration = 2000;
+    var end = Date.now() + duration;
+
+    (function frame() {
+        confetti({
+            particleCount: 6,
+            angle: 60,
+            spread: 80,
+            origin: { x: 0 }
+        });
+        confetti({
+            particleCount: 6,
+            angle: 120,
+            spread: 80,
+            origin: { x: 1 }
+        });
+
+        if (Date.now() < end) {
+            requestAnimationFrame(frame);
+        }
+    })();
+}
+
+let pages = [
+{
+title: "Good Evening Saie Ma’am",
+text: "Some thoughts are better expressed in silence... but today, I tried giving them a few words.",
+buttons: ["Continue"]
+},
+{
+title: "Before I go ahead…",
+text: "May I take just two minutes of your time?",
+buttons: ["Yes", "Maybe Later"]
+},
+{
+title: "There’s something about you…",
+text: "In the middle of chaos, your presence carries a calmness that never goes unnoticed.",
+buttons: ["Next"]
+},
+{
+title: "Not just calm… but composed",
+text: "A quiet confidence and a graceful attitude that naturally earns respect.",
+buttons: ["Next"]
+},
+{
+title: "A few moments…",
+text: "Some frames deserve to be remembered.",
+buttons: ["Show"]
+},
+{
+title: "So here it is…",
+text: "Would you allow me the privilege of having you as my prom partner?",
+buttons: ["Yes 💫", "Think 🤍", "No 😢"]
+}
+];
+
+let index = 0;
+
+function typeText(el, text){
+    el.innerHTML = "";
+    let i=0;
+    let interval = setInterval(()=>{
+        el.innerHTML += text.charAt(i);
+        i++;
+        if(i >= text.length) clearInterval(interval);
+    }, 35);
+}
+
+function renderPage(){
+    let box = document.getElementById("box");
+    box.classList.remove("show");
+
+    setTimeout(()=>{
+        document.getElementById("title").innerText = pages[index].title;
+        typeText(document.getElementById("text"), pages[index].text);
+
+        let btnDiv = document.getElementById("buttons");
+        btnDiv.innerHTML = "";
+
+        pages[index].buttons.forEach(b=>{
+            let btn = document.createElement("button");
+            btn.innerText = b;
+            btn.className = "btn";
+
+            if(b.includes("Yes")) btn.classList.add("yes");
+            else if(b.includes("No")) btn.classList.add("no");
+            else btn.classList.add("next");
+
+            btn.onclick = handleClick;
+            btnDiv.appendChild(btn);
+        });
+
+        box.classList.add("show");
+
+    }, 400);
+}
+
+function handleClick(e){
+    let text = e.target.innerText;
+
+    // FIXED audio autoplay issue
+    if(index === 0){
+        let music = document.getElementById("music");
+        music.play().catch(()=>{});
+    }
+
+    if(text.includes("No")){
+        alert("That hurts a little 😅 maybe give it another thought?");
+        return;
+    }
+
+    if(text.includes("Think")){
+        alert("I’ll be patiently hoping for a yes 😊");
+        return;
+    }
+
+    if(text.includes("Show")){
+        showPhotos();
+        return;
+    }
+
+    if(text.includes("Yes 💫")){
+        launchConfetti();
+        setTimeout(()=>{
+            finalPage();
+        }, 1500);
+        return;
+    }
+
+    index++;
+    if(index < pages.length){
+        renderPage();
+    }
+}
+
+function showPhotos(){
+    let box = document.getElementById("box");
+    box.innerHTML += `
+    <br>
+    <img src="https://i.ibb.co/0ySNBp3Y/IMG-20260404-025918.jpg" class="photo">
+    <img src="https://i.ibb.co/9kSL5Nkg/IMG-20260404-025836.jpg" class="photo">
+    <img src="https://i.ibb.co/204Xr0ns/IMG-20260404-025811.jpg" class="photo">
+    `;
+
+    setTimeout(()=>{
+        document.querySelectorAll(".photo").forEach(p=>p.classList.add("show"));
+    },300);
+}
+
+function finalPage(){
+    document.getElementById("title").innerText = "That just made my day… 🤍✨";
+    typeText(document.getElementById("text"), "Looking forward to a beautiful evening.");
+    document.getElementById("buttons").innerHTML = "";
+}
+
+renderPage();
+
+</script>
+
+</body>
+</html>
